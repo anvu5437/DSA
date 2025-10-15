@@ -18,7 +18,7 @@ public:
 
     // Các hàm hỗ trợ xóa
     int findKey(int k);
-    void remove(int k);
+    void deleteFromNode(int k);
     void removeFromLeaf(int idx);
     void removeFromNonLeaf(int idx);
     int getPred(int idx);
@@ -50,8 +50,10 @@ public:
     }
 
     void insert(int k);
-    void remove(int k);
+    void deleteKey(int k); // đổi tên từ remove() → deleteKey()
 };
+
+// ==================== BTreeNode ====================
 
 BTreeNode::BTreeNode(int m1, bool leaf1) {
     m = m1;
@@ -157,7 +159,7 @@ int BTreeNode::findKey(int k) {
     return idx;
 }
 
-void BTreeNode::remove(int k) {
+void BTreeNode::deleteFromNode(int k) {
     int idx = findKey(k);
 
     if (idx < n && keys[idx] == k) {
@@ -173,8 +175,8 @@ void BTreeNode::remove(int k) {
         if (C[idx]->n < ceil(m/2.0) - 1)
             fill(idx);
 
-        if (flag && idx > n) C[idx-1]->remove(k);
-        else C[idx]->remove(k);
+        if (flag && idx >= n) C[idx-1]->deleteFromNode(k);
+        else C[idx]->deleteFromNode(k);
     }
 }
 
@@ -190,14 +192,14 @@ void BTreeNode::removeFromNonLeaf(int idx) {
     if (C[idx]->n >= ceil(m/2.0)) {
         int pred = getPred(idx);
         keys[idx] = pred;
-        C[idx]->remove(pred);
+        C[idx]->deleteFromNode(pred);
     } else if (C[idx+1]->n >= ceil(m/2.0)) {
         int succ = getSucc(idx);
         keys[idx] = succ;
-        C[idx+1]->remove(succ);
+        C[idx+1]->deleteFromNode(succ);
     } else {
         merge(idx);
-        C[idx]->remove(k);
+        C[idx]->deleteFromNode(k);
     }
 }
 
@@ -295,13 +297,13 @@ void BTreeNode::merge(int idx) {
     delete sibling;
 }
 
-void BTree::remove(int k) {
+void BTree::deleteKey(int k) {
     if (!root) {
         cout << "Cây rỗng\n";
         return;
     }
 
-    root->remove(k);
+    root->deleteFromNode(k);
 
     if (root->n == 0) {
         BTreeNode *tmp = root;
@@ -311,20 +313,58 @@ void BTree::remove(int k) {
     }
 }
 
-// ==================== DEMO ====================
+// ==================== MENU DEMO ====================
 int main() {
-    BTree t(4);  // bậc = 4 ⇒ mỗi nút tối đa 3 khóa
+    int m;
+    cout << "Nhập bậc của cây B-Tree (m): ";
+    cin >> m;
 
-    int keys[] = {10, 20, 5, 6, 12, 30, 7, 17};
-    for (int k : keys) t.insert(k);
+    BTree t(m);
+    int choice, key;
 
-    cout << "Cây ban đầu:"; t.traverse(); cout << endl;
+    do {
+        cout << "\n===== MENU B-TREE =====\n";
+        cout << "1. Chèn khóa\n";
+        cout << "2. Xóa khóa\n";
+        cout << "3. Duyệt cây (Inorder)\n";
+        cout << "4. Tìm kiếm khóa\n";
+        cout << "0. Thoát\n";
+        cout << "========================\n";
+        cout << "Chọn: ";
+        cin >> choice;
 
-    t.remove(6);   cout << "Xóa 6:"; t.traverse(); cout << endl;
-    t.remove(7);   cout << "Xóa 7:"; t.traverse(); cout << endl;
-    t.remove(10);  cout << "Xóa 10:"; t.traverse(); cout << endl;
-    t.remove(12);  cout << "Xóa 12:"; t.traverse(); cout << endl;
-    t.remove(20);  cout << "Xóa 20:"; t.traverse(); cout << endl;
+        switch (choice) {
+            case 1:
+                cout << "Nhập khóa cần chèn: ";
+                cin >> key;
+                t.insert(key);
+                cout << "Đã chèn khóa " << key << endl;
+                break;
+            case 2:
+                cout << "Nhập khóa cần xóa: ";
+                cin >> key;
+                t.deleteKey(key);
+                break;
+            case 3:
+                cout << "Duyệt cây:";
+                t.traverse();
+                cout << endl;
+                break;
+            case 4:
+                cout << "Nhập khóa cần tìm: ";
+                cin >> key;
+                if (t.search(key))
+                    cout << "Tìm thấy khóa " << key << " trong cây.\n";
+                else
+                    cout << "Không tìm thấy khóa " << key << ".\n";
+                break;
+            case 0:
+                cout << "Thoát chương trình.\n";
+                break;
+            default:
+                cout << "Lựa chọn không hợp lệ!\n";
+        }
+    } while (choice != 0);
 
     return 0;
 }
